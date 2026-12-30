@@ -24,20 +24,36 @@ Repositori ini adalah pintu masuk untuk juri. Kode sumber ada di dua repositori 
 | [Ocula-App](https://github.com/kai-zenn/Ocula-App) | Aplikasi Android untuk guru dan siswa | Tag `v1.0.0-demo`. Pengembangan di `feature/eyedid-integration` | Kotlin, Jetpack Compose, AGP 9.x, Eyedid SDK |
 | [Ocula-Backend](https://github.com/kai-zenn/Ocula-Backend) | REST API, autentikasi, database, lampiran, konversi dokumen | Branch `deploy/demo-backend` (aktif di Render) | Go 1.26, Gin, PostgreSQL, Neon Object Storage, Gotenberg |
 
-```text
-Ocula-App (Android)
-  Kotlin · Compose · sesi terenkripsi · input: Eyedid SDK atau mock
-        |
-        |  HTTPS · REST /api/v1 · Bearer token
-        v
-Ocula-Backend (Go + Gin)
-  Argon2id · JWT · rate limit login · middleware role
-  Handler → usecase → repository
-        |                  |                     |
-        v                  v                     v
-   PostgreSQL       Object storage          Gotenberg
-   (5 migrasi)      lokal atau Neon S3      DOCX/PPTX → PDF
-```
+flowchart TB
+    subgraph Client["Android · Ocula-App"]
+        APP["Jetpack Compose<br/>Bearer token"]
+    end
+
+    subgraph Render["Render · Ocula-Backend (Go + Gin)"]
+        direction TB
+        MW["Router & middleware<br/>auth · role · rate limit"]
+        H["Handler + DTO"]
+        U["Usecase<br/>aturan bisnis"]
+        RP["Repository"]
+        FS["File storage<br/>driver S3"]
+        DC["Document converter"]
+        MW --> H --> U
+        U --> RP
+        U --> FS
+        U --> DC
+    end
+
+    subgraph Neon["Neon"]
+        PG[("PostgreSQL")]
+        OS[("Object Storage<br/>S3-compatible")]
+    end
+
+    GB["Gotenberg<br/>DOCX / PPTX → PDF"]
+
+    APP -->|HTTPS · /api/v1| MW
+    RP --> PG
+    FS --> OS
+    DC -->|multipart| GB
 
 ## Tautan dan akun demo
 
